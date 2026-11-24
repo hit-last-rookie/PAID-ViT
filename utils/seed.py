@@ -1,0 +1,18 @@
+"""
+随机种子工具 —— 保证实验可复现
+"""
+
+import random
+import numpy as np
+import torch
+
+
+def set_seed(seed: int = 42) -> None:
+    """设置全局随机种子，保证训练可复现"""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    # 牺牲少量性能以保证 CUDA 运算确定性
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False

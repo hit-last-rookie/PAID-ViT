@@ -1,0 +1,260 @@
+# PAID-ViT. See README.md for data requirements and implementation parameters.
+data:
+  root: data/speedplusv2
+  synthetic:
+    images_dir: synthetic/images
+    masks_dir: synthetic/mask/synthetic/images
+    train_csv: synthetic/train.csv
+    val_csv: synthetic/val.csv
+  sunlamp:
+    images_dir: sunlamp/images
+    test_csv: sunlamp/test_sunlamp.csv
+  lightbox:
+    images_dir: lightbox/images
+    test_csv: lightbox/test_lightbox.csv
+camera:
+  synthetic:
+    fx: 2988.5795
+    fy: 2988.5795
+    cx: 960.0
+    cy: 600.0
+  sunlamp:
+    fx: 2988.5795
+    fy: 2988.5795
+    cx: 960.0
+    cy: 600.0
+  lightbox:
+    fx: 2988.5795
+    fy: 2988.5795
+    cx: 960.0
+    cy: 600.0
+image:
+  input_size:
+  - 224
+  - 224
+  original_size:
+  - 1920
+  - 1200
+  normalize:
+    mean:
+    - 0.5
+    - 0.5
+    - 0.5
+    std:
+    - 0.25
+    - 0.25
+    - 0.25
+  per_image_standardize: false
+mask:
+  output_size:
+  - 56
+  - 56
+model:
+  backbone: vit_base_patch16_224
+  pretrained: true
+  embed_dim: 768
+  patch_size: 16
+  num_patches: 196
+  pose_head:
+    hidden_dim: 512
+    output_dim: 9
+    fuse_keypoint_uv: false
+    patch_pool:
+      epsilon: 1.0e-06
+      aleatoric:
+        enable: true
+        var_min: 0.0001
+        var_max: 1.0
+    stochastic_patch_mask:
+      enable: true
+      prob: 0.175
+      masked_log_var_boost: 12.0
+    mlp:
+      num_blocks: 2
+      ffn_hidden_dim: 512
+      dropout: 0.1
+  idtd:
+    enable: true
+    hidden_mult: 2.0
+    dropout: 0.0
+    illum_head_hidden: 256
+    illum_head_bn: true
+  mask_head:
+    in_channels: 768
+    mid_channels: 256
+    out_size:
+    - 56
+    - 56
+train:
+  epochs: 90
+  batch_size: 24
+  num_workers: 16
+  ppc:
+    enable: true
+    strong_sunlamp: true
+    ramp_start_epoch: 75
+    ramp_end_epoch: 78
+  se2:
+    enable: true
+    prob: 0.3
+    angle_deg_max: 15.0
+    scale_min: 0.9
+    scale_max: 1.1
+  intermediate:
+    mode: nll
+    smoothl1_beta: 0.5
+  resume: null
+  partial_model_load: false
+  resume_optimizer: false
+  resume_scheduler: false
+  resume_best_metric: false
+  resume_loss_history: false
+  freeze:
+    enable: false
+    patch_embed: true
+    vit_blocks: 0
+    vit_norm: false
+  optimizer:
+    type: AdamW
+    lr: 2.0e-05
+    weight_decay: 0.0001
+  lr_scale:
+    enable: true
+    mode: sqrt
+    base_batch_size: 32
+  warmup:
+    enable: false
+    epochs: 5
+    start_factor: 0.01
+  scheduler:
+    type: CosineAnnealingLR
+    eta_min: 1.0e-06
+  grad_clip:
+    enable: true
+    max_norm: 1.0
+  ema:
+    enable: true
+    decay: 0.999
+    start_epoch_ratio: 0.0
+    eval_ema: true
+  loss_weights:
+    rotation: 1.1
+    translation: 1.2
+    mask: 0.5
+    keypoint: 0.0
+    intermediate_u: 0.0
+    intermediate_r6d: 0.0
+    intermediate_nll: 0.22
+    illum: 0.12
+    orth: 0.06
+    ppc_structure: 0.15
+    ppc_intermediate: 0.15
+    ppc_keypoint: 0.1
+    se2: 0.04
+dist:
+  enable: true
+  backend: nccl
+keypoint:
+  enable: false
+  projections_csv: synthetic/heatmap/synthetic_keypoints_projections.csv
+  num_keypoints: 11
+augmentation:
+  enable: true
+  color_jitter:
+    brightness: 0.3
+    contrast: 0.3
+    saturation: 0.2
+    hue: 0.05
+  random_erasing:
+    enable: true
+    p: 0.3
+  keypoint_region_exposure:
+    enable: true
+    prob: 0.25
+  sunlamp_style:
+    enable: true
+    gamma:
+      prob: 0.5
+      min: 0.4
+      max: 2.5
+    clahe:
+      prob: 0.3
+      clip_min: 1.0
+      clip_max: 4.0
+      tile_grid: 8
+    solarize:
+      prob: 0.15
+      thresh_min: 96
+      thresh_max: 192
+    specular_blob:
+      prob: 0.4
+      num_min: 1
+      num_max: 3
+      sigma_min: 3
+      sigma_max: 12
+      intensity_min: 1.3
+      intensity_max: 2.0
+    cast_shadow:
+      prob: 0.3
+      alpha_min: 0.3
+      alpha_max: 0.7
+      edge_softness: 8
+    motion_blur:
+      prob: 0.15
+      kernels:
+      - 3
+      - 5
+      - 7
+    jpeg:
+      prob: 0.2
+      quality_min: 40
+      quality_max: 90
+  fpm:
+    enable: true
+    prob: 0.4
+    lambda_min: 0.3
+    lambda_max: 0.8
+    pool_size: 200
+pose_recovery:
+  scale_prior:
+    enable: true
+    a: 1.48132
+eval:
+  batch_size: 64
+  num_workers: 8
+  splits:
+  - val
+  - lightbox
+  - sunlamp
+  checkpoint: runs/paid_vit/checkpoints/epoch_90.pth
+  vis_extremes: false
+  vis_topk: 10
+  vis_trans_weight: 10.0
+  tta:
+    enable: false
+    gammas:
+    - 0.7
+    - 1.0
+    - 1.4
+    flip: false
+  weight_source: ema
+output:
+  dir: runs/paid_vit/
+  checkpoint_dir: runs/paid_vit/checkpoints/
+  log_dir: runs/paid_vit/logs/
+  vis_dir: runs/paid_vit/visualizations/
+  result_dir: runs/paid_vit/results/
+  pose_vis:
+    enable: false
+    trans_weight: 8.0
+    axis_length_m: 0.7
+  mask_epoch_vis:
+    enable: false
+  test_splits_eval:
+    interval_epochs: 0
+  kp_epoch_vis:
+    enable: false
+  checkpoint_epochs:
+  - 90
+seed: 42
+device: cuda
