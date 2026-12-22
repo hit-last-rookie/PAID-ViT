@@ -124,7 +124,7 @@ If you use this code, please cite the paper:
 
 ## License
 
-This project is released under the [MIT License](LICENSE).
+This project is released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
 
 ## Acknowledgements
 
